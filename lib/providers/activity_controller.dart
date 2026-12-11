@@ -1,0 +1,42 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/models/activity_model.dart';
+import 'activity_provider.dart';
+
+final activityControllerProvider =
+Provider<ActivityController>((ref) {
+  return ActivityController(ref);
+});
+
+class ActivityController {
+  final Ref _ref;
+
+  ActivityController(this._ref);
+
+  Future<void> addActivity(ActivityModel activity) async {
+    final repository = _ref.read(activityRepositoryProvider);
+
+    await repository.addActivity(activity);
+
+    _ref.invalidate(activitiesProvider(activity.userId));
+  }
+
+  Future<void> updateActivity(ActivityModel activity) async {
+    final repository = _ref.read(activityRepositoryProvider);
+
+    await repository.updateActivity(activity);
+
+    _ref.invalidate(activitiesProvider(activity.userId));
+  }
+
+  Future<void> deleteActivity({
+    required String id,
+    required String userId,
+  }) async {
+    final repository = _ref.read(activityRepositoryProvider);
+
+    await repository.deleteActivity(id);
+
+    _ref.invalidate(activitiesProvider(userId));
+  }
+}

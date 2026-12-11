@@ -1,139 +1,275 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../providers/activity_provider.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../data/models/activity_model.dart';
 import 'widgets/activity_summary_card.dart';
 
-class ActivityScreen extends StatelessWidget {
+class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key});
 
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+
+  int _getTotal(List<ActivityModel> activities, String type) {
+    return activities
+        .where((activity) =>
+    activity.activityType.toLowerCase() == type &&
+        _isToday(activity.activityDate))
+        .fold(0, (total, activity) => total + activity.value);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+
+    if (user == null) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final activitiesAsync = ref.watch(activitiesProvider(user.id));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: activitiesAsync.when(
+          data: (activities) => _buildContent(activities),
+          loading: () => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          error: (error, stackTrace) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Unable to load activities: $error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.error,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(List<ActivityModel> activities) {
+    final steps = _getTotal(activities, 'steps');
+    final calories = _getTotal(activities, 'calories');
+    final water = _getTotal(activities, 'water');
+
+    final workouts = activities.where((activity) {
+      return activity.activityType.toLowerCase() == 'workout' &&
+          _isToday(activity.activityDate);
+    }).length;
+
+    final recentActivities = [...activities]
+      ..sort((a, b) => b.activityDate.compareTo(a.activityDate));
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Activity',
+            style: TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Monitor your daily fitness performance.',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 26),
+
+          const Text(
+            "Today's Summary",
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.95,
             children: [
-              const Text(
-                'Activity',
-                style: TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+              ActivitySummaryCard(
+                title: 'Steps',
+                value: steps.toString(),
+                unit: 'steps',
+                icon: Icons.directions_walk_rounded,
+                color: AppColors.primary,
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Monitor your daily fitness performance.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
+              ActivitySummaryCard(
+                title: 'Calories',
+                value: calories.toString(),
+                unit: 'kcal',
+                icon: Icons.local_fire_department_rounded,
+                color: const Color(0xFFF59E0B),
               ),
-              const SizedBox(height: 26),
+              ActivitySummaryCard(
+                title: 'Water',
+                value: water.toString(),
+                unit: 'ml',
+                icon: Icons.water_drop_rounded,
+                color: AppColors.secondary,
+              ),
+              ActivitySummaryCard(
+                title: 'Workouts',
+                value: workouts.toString(),
+                unit: 'sessions',
+                icon: Icons.fitness_center_rounded,
+                color: const Color(0xFF8B5CF6),
+              ),
+            ],
+          ),
 
-              // Daily activity summary
-              const Text(
-                'Today\'s Summary',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 14),
+          const SizedBox(height: 28),
 
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.95,
-                children: const [
-                  ActivitySummaryCard(
-                    title: 'Steps',
-                    value: '0',
-                    unit: 'steps',
-                    icon: Icons.directions_walk_rounded,
-                    color: AppColors.primary,
+          const Text(
+            'Recent Activities',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          if (recentActivities.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.directions_run_rounded,
+                    size: 42,
+                    color: AppColors.textSecondary,
                   ),
-                  ActivitySummaryCard(
-                    title: 'Calories',
-                    value: '0',
-                    unit: 'kcal',
-                    icon: Icons.local_fire_department_rounded,
-                    color: Color(0xFFF59E0B),
+                  SizedBox(height: 12),
+                  Text(
+                    'No activities recorded yet',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                  ActivitySummaryCard(
-                    title: 'Water',
-                    value: '0',
-                    unit: 'ml',
-                    icon: Icons.water_drop_rounded,
-                    color: AppColors.secondary,
-                  ),
-                  ActivitySummaryCard(
-                    title: 'Workouts',
-                    value: '0',
-                    unit: 'sessions',
-                    icon: Icons.fitness_center_rounded,
-                    color: Color(0xFF8B5CF6),
+                  SizedBox(height: 6),
+                  Text(
+                    'Your activity records will appear here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
+            )
+          else
+            ...recentActivities.map(
+                  (activity) => _buildActivityTile(activity),
+            ),
+        ],
+      ),
+    );
+  }
 
-              const SizedBox(height: 28),
+  Widget _buildActivityTile(ActivityModel activity) {
+    final type = activity.activityType.toLowerCase();
 
-              // Activity history
-              const Text(
-                'Recent Activities',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 14),
+    final IconData icon;
+    switch (type) {
+      case 'steps':
+        icon = Icons.directions_walk_rounded;
+        break;
+      case 'calories':
+        icon = Icons.local_fire_department_rounded;
+        break;
+      case 'water':
+        icon = Icons.water_drop_rounded;
+        break;
+      case 'workout':
+        icon = Icons.fitness_center_rounded;
+        break;
+      default:
+        icon = Icons.monitor_heart_outlined;
+    }
 
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Column(
-                  children: [
-                    Icon(
-                      Icons.directions_run_rounded,
-                      size: 42,
-                      color: AppColors.textSecondary,
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'No activities recorded yet',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Your activity records will appear here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 6,
+        ),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primary.withValues(alpha: 0.10),
+          child: Icon(
+            icon,
+            color: AppColors.primary,
+          ),
+        ),
+        title: Text(
+          activity.activityType[0].toUpperCase() +
+              activity.activityType.substring(1),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          '${activity.activityDate.day}/'
+              '${activity.activityDate.month}/'
+              '${activity.activityDate.year}',
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        trailing: Text(
+          '${activity.value} ${activity.unit}',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
           ),
         ),
       ),
