@@ -6,6 +6,9 @@ import '../../../providers/activity_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../data/models/activity_model.dart';
 import 'widgets/activity_summary_card.dart';
+import 'add_activity_screen.dart';
+import '../../../providers/activity_controller.dart';
+
 
 class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key});
@@ -32,19 +35,36 @@ class ActivityScreen extends ConsumerWidget {
 
     if (user == null) {
       return const Scaffold(
+
         body: Center(
           child: CircularProgressIndicator(),
         ),
+
       );
+
     }
 
     final activitiesAsync = ref.watch(activitiesProvider(user.id));
 
     return Scaffold(
+
       backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const AddActivityScreen(),
+            ),
+          );
+        },
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
+      ),
       body: SafeArea(
         child: activitiesAsync.when(
-          data: (activities) => _buildContent(activities),
+          data: (activities) => _buildContent(context, ref, activities),
           loading: () => const Center(
             child: CircularProgressIndicator(),
           ),
@@ -63,9 +83,15 @@ class ActivityScreen extends ConsumerWidget {
         ),
       ),
     );
+
+
   }
 
-  Widget _buildContent(List<ActivityModel> activities) {
+  Widget _buildContent(
+      BuildContext context,
+      WidgetRef ref,
+      List<ActivityModel> activities,
+      ) {
     final steps = _getTotal(activities, 'steps');
     final calories = _getTotal(activities, 'calories');
     final water = _getTotal(activities, 'water');
@@ -201,14 +227,18 @@ class ActivityScreen extends ConsumerWidget {
             )
           else
             ...recentActivities.map(
-                  (activity) => _buildActivityTile(activity),
+                  (activity) => _buildActivityTile(context, ref, activity),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildActivityTile(ActivityModel activity) {
+  Widget _buildActivityTile(
+      BuildContext context,
+      WidgetRef ref,
+      ActivityModel activity,
+      ) {
     final type = activity.activityType.toLowerCase();
 
     final IconData icon;
@@ -265,13 +295,100 @@ class ActivityScreen extends ConsumerWidget {
             color: AppColors.textSecondary,
           ),
         ),
-        trailing: Text(
-          '${activity.value} ${activity.unit}',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          ),
+
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${activity.value} ${activity.unit}',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(
+                Icons.edit_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AddActivityScreen(
+                      activity: activity,
+                    ),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.error,
+                size: 20,
+              ),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Delete Activity'),
+                    content: const Text(
+                      'Are you sure you want to delete this activity?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, false);
+                        },
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, true);
+                        },
+                        child: const Text(
+                          'Delete',
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirmed == true) {
+                  try {
+                    await ref
+                        .read(activityControllerProvider)
+                        .deleteActivity(
+                      id: activity.id,
+                      userId: activity.userId,
+                    );
+
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Activity deleted successfully.'),
+                      ),
+                    );
+                  } catch (error) {
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Unable to delete activity: $error'),
+                      ),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
         ),
+
+
       ),
     );
   }
