@@ -16,24 +16,29 @@ class WorkoutRepository {
     );
   }
 
-  Future<List<WorkoutModel>> getWorkouts() async {
+  Future<List<WorkoutModel>> getWorkouts(String userId) async {
     final db = await _databaseService.database;
 
     final results = await db.query(
       'workouts',
+      where: 'user_id = ?',
+      whereArgs: [userId],
       orderBy: 'workout_date DESC',
     );
 
     return results.map((map) => WorkoutModel.fromMap(map)).toList();
   }
 
-  Future<WorkoutModel?> getWorkoutById(String id) async {
+  Future<WorkoutModel?> getWorkoutById(
+      String id,
+      String userId,
+      ) async {
     final db = await _databaseService.database;
 
     final results = await db.query(
       'workouts',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
       limit: 1,
     );
 
@@ -50,18 +55,18 @@ class WorkoutRepository {
     await db.update(
       'workouts',
       workout.toMap(),
-      where: 'id = ?',
-      whereArgs: [workout.id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [workout.id, workout.userId],
     );
   }
 
-  Future<void> deleteWorkout(String id) async {
+  Future<void> deleteWorkout(String id, String userId) async {
     final db = await _databaseService.database;
 
     await db.delete(
       'workouts',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
     );
   }
 }

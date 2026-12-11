@@ -1,4 +1,5 @@
 class WorkoutModel {
+  final String userId;
   final String id;
   final String title;
   final String category;
@@ -12,6 +13,7 @@ class WorkoutModel {
 
   const WorkoutModel({
     required this.id,
+    required this.userId,
     required this.title,
     required this.category,
     required this.durationMinutes,
@@ -26,6 +28,7 @@ class WorkoutModel {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'user_id': userId,
       'title': title,
       'category': category,
       'duration_minutes': durationMinutes,
@@ -41,6 +44,7 @@ class WorkoutModel {
   factory WorkoutModel.fromMap(Map<String, dynamic> map) {
     return WorkoutModel(
       id: map['id'] as String,
+      userId: map['user_id'] as String,
       title: map['title'] as String,
       category: map['category'] as String,
       durationMinutes: map['duration_minutes'] as int,
@@ -65,6 +69,7 @@ class WorkoutModel {
   }) {
     return WorkoutModel(
       id: id,
+      userId: userId,
       title: title ?? this.title,
       category: category ?? this.category,
       durationMinutes: durationMinutes ?? this.durationMinutes,

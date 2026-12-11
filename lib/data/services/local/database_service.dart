@@ -1,3 +1,4 @@
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -23,11 +24,13 @@ class DatabaseService {
 
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
+
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE workouts (
             id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL DEFAULT '',
             title TEXT NOT NULL,
             category TEXT NOT NULL,
             duration_minutes INTEGER NOT NULL,
@@ -69,6 +72,15 @@ class DatabaseService {
             is_synced INTEGER NOT NULL DEFAULT 0
           )
         ''');
+      },
+
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('''
+            ALTER TABLE workouts
+            ADD COLUMN user_id TEXT NOT NULL DEFAULT ''
+          ''');
+        }
       },
     );
   }

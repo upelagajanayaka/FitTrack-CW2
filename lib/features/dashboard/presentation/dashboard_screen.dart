@@ -9,6 +9,7 @@ import '../../activity/presentation/activity_screen.dart';
 import 'widgets/activity_progress_card.dart';
 import 'widgets/weekly_activity_chart.dart';
 import 'widgets/fittrack_bottom_navigation.dart';
+import '../../workouts/presentation/workouts_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -44,7 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final screens = [
       _buildDashboard(),
       const ActivityScreen(),
-      const Center(child: Text('Workouts section coming soon.')),
+      const WorkoutsScreen(),
       const Center(child: Text('Statistics section coming soon.')),
       const Center(child: Text('Profile section coming soon.')),
     ];

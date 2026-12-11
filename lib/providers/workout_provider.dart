@@ -7,8 +7,8 @@ final workoutRepositoryProvider = Provider<WorkoutRepository>((ref) {
   return WorkoutRepository();
 });
 
-final workoutsProvider = FutureProvider<List<WorkoutModel>>((ref) async {
+final workoutsProvider =
+FutureProvider.family<List<WorkoutModel>, String>((ref, userId) async {
   final repository = ref.watch(workoutRepositoryProvider);
-  return repository.getWorkouts();
+  return repository.getWorkouts(userId);
 });
-
