@@ -13,6 +13,14 @@ class ActivityController {
 
   ActivityController(this._ref);
 
+  Future<void> syncPendingActivities(String userId) async {
+    final repository = _ref.read(activityRepositoryProvider);
+
+    await repository.syncPendingActivities(userId);
+
+    _ref.invalidate(activitiesProvider(userId));
+  }
+
   Future<void> addActivity(ActivityModel activity) async {
     final repository = _ref.read(activityRepositoryProvider);
 
@@ -35,7 +43,7 @@ class ActivityController {
   }) async {
     final repository = _ref.read(activityRepositoryProvider);
 
-    await repository.deleteActivity(id);
+    await repository.deleteActivity(id, userId);
 
     _ref.invalidate(activitiesProvider(userId));
   }

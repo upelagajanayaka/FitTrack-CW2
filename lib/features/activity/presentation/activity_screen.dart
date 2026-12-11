@@ -8,10 +8,59 @@ import '../../../data/models/activity_model.dart';
 import 'widgets/activity_summary_card.dart';
 import 'add_activity_screen.dart';
 import '../../../providers/activity_controller.dart';
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import '../../../data/services/connectivity_service.dart';
 
 
-class ActivityScreen extends ConsumerWidget {
+class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
+
+  @override
+  ConsumerState<ActivityScreen> createState() => _ActivityScreenState();
+}
+
+class _ActivityScreenState extends ConsumerState<ActivityScreen> {
+  late StreamSubscription<List<ConnectivityResult>>
+  _connectivitySubscription;
+  @override
+  void initState() {
+    super.initState();
+
+    _connectivitySubscription =
+        ConnectivityService.instance.onConnectivityChanged.listen(
+              (results) {
+            final hasConnection = results.any(
+                  (result) => result != ConnectivityResult.none,
+            );
+
+            if (hasConnection) {
+              final user = ref.read(currentUserProvider);
+
+              if (user != null) {
+                ref
+                    .read(activityControllerProvider)
+                    .syncPendingActivities(user.id);
+              }
+            }
+          },
+        );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = ref.read(currentUserProvider);
+
+      if (user != null) {
+        ref
+            .read(activityControllerProvider)
+            .syncPendingActivities(user.id);
+      }
+    });
+  }
+  @override
+  void dispose() {
+    _connectivitySubscription.cancel();
+    super.dispose();
+  }
 
   bool _isToday(DateTime date) {
     final now = DateTime.now();
@@ -30,7 +79,8 @@ class ActivityScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  @override
+  Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
 
     if (user == null) {

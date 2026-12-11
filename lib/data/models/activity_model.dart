@@ -24,6 +24,7 @@ class ActivityModel {
   });
 
   Map<String, dynamic> toMap() {
+
     return {
       'id': id,
       'user_id': userId,
@@ -35,6 +36,19 @@ class ActivityModel {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'is_synced': isSynced ? 1 : 0,
+    };
+  }
+  Map<String, dynamic> toSupabaseMap() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'activity_type': activityType,
+      'value': value,
+      'unit': unit,
+      'activity_date': activityDate.toIso8601String(),
+      'notes': notes,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
     };
   }
 
@@ -50,6 +64,31 @@ class ActivityModel {
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       isSynced: (map['is_synced'] as int) == 1,
+    );
+  }
+  ActivityModel copyWith({
+    String? id,
+    String? userId,
+    String? activityType,
+    int? value,
+    String? unit,
+    DateTime? activityDate,
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    bool? isSynced,
+  }) {
+    return ActivityModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      activityType: activityType ?? this.activityType,
+      value: value ?? this.value,
+      unit: unit ?? this.unit,
+      activityDate: activityDate ?? this.activityDate,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isSynced: isSynced ?? this.isSynced,
     );
   }
 }
