@@ -1,13 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/constants/app_constants.dart';
-
 import '../../../core/constants/app_colors.dart';
+import '../../../providers/auth_provider.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logged out successfully')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Logout failed: $e')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppConstants.appName),
@@ -15,6 +35,11 @@ class DashboardScreen extends StatelessWidget {
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_none_rounded),
+          ),
+          IconButton(
+            tooltip: 'Logout',
+            onPressed: () => _logout(context, ref),
+            icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 8),
         ],
@@ -56,21 +81,21 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _ActivityItem(
+                      const _ActivityItem(
                         icon: Icons.directions_walk_rounded,
                         title: 'Steps',
                         value: '0 / 10,000',
                         color: AppColors.primary,
                       ),
                       const SizedBox(height: 20),
-                      _ActivityItem(
+                      const _ActivityItem(
                         icon: Icons.local_fire_department_rounded,
                         title: 'Calories',
                         value: '0 kcal',
                         color: Colors.orange,
                       ),
                       const SizedBox(height: 20),
-                      _ActivityItem(
+                      const _ActivityItem(
                         icon: Icons.water_drop_rounded,
                         title: 'Water',
                         value: '0 / 2,500 ml',
