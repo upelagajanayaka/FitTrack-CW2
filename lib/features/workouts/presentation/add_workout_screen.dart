@@ -194,7 +194,23 @@ class _AddWorkoutScreenState extends ConsumerState<AddWorkoutScreen> {
                 items: _categories.map((category) {
                   return DropdownMenuItem(
                     value: category,
-                    child: Text(category),
+                    child: Row(
+                      children: [
+                        Icon(
+                          switch (category.toLowerCase()) {
+                            'cardio' => Icons.directions_run,
+                            'strength' => Icons.fitness_center,
+                            'cycling' => Icons.directions_bike,
+                            'flexibility' => Icons.self_improvement,
+                            'running' => Icons.directions_run,
+                            _ => Icons.sports_gymnastics,
+                          },
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(category),
+                      ],
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {

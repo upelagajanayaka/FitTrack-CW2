@@ -14,8 +14,8 @@ class FitTrackBottomNavigation extends StatelessWidget {
 
   static const List<NavigationDestination> _destinations = [
     NavigationDestination(
-      icon: Icon(Icons.grid_view_rounded),
-      selectedIcon: Icon(Icons.grid_view_rounded),
+      icon: Icon(Icons.home_rounded),
+      selectedIcon: Icon(Icons.home_rounded),
       label: 'Home',
     ),
     NavigationDestination(
@@ -29,9 +29,9 @@ class FitTrackBottomNavigation extends StatelessWidget {
       label: 'Workouts',
     ),
     NavigationDestination(
-      icon: Icon(Icons.bar_chart_rounded),
-      selectedIcon: Icon(Icons.bar_chart_rounded),
-      label: 'Stats',
+      icon: Icon(Icons.flag_rounded),
+      selectedIcon: Icon(Icons.flag_rounded),
+      label: 'Goals',
     ),
     NavigationDestination(
       icon: Icon(Icons.person_outline_rounded),

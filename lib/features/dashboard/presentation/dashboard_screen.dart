@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +9,7 @@ import 'widgets/activity_progress_card.dart';
 import 'widgets/weekly_activity_chart.dart';
 import 'widgets/fittrack_bottom_navigation.dart';
 import '../../workouts/presentation/workouts_screen.dart';
-
+import '../../goals/presentation/goals_screen.dart';
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -46,7 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       _buildDashboard(),
       const ActivityScreen(),
       const WorkoutsScreen(),
-      const Center(child: Text('Statistics section coming soon.')),
+      const GoalsScreen(),
       const Center(child: Text('Profile section coming soon.')),
     ];
 
