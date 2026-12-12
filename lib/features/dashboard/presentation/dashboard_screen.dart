@@ -10,6 +10,9 @@ import 'widgets/weekly_activity_chart.dart';
 import 'widgets/fittrack_bottom_navigation.dart';
 import '../../workouts/presentation/workouts_screen.dart';
 import '../../goals/presentation/goals_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
+
+
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -46,7 +49,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       const ActivityScreen(),
       const WorkoutsScreen(),
       const GoalsScreen(),
-      const Center(child: Text('Profile section coming soon.')),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
@@ -69,6 +72,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildDashboard() {
+    final user = ref.watch(currentUserProvider);
+
+    final displayName =
+        user?.userMetadata?['full_name']?.toString() ?? 'FitTrack User';
+
+    final avatarUrl =
+    user?.userMetadata?['avatar_url']?.toString();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       child: Column(
@@ -101,6 +112,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ],
                 ),
               ),
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _currentIndex = 4;
+                  });
+                },
+                child: CircleAvatar(
+                  radius: 23,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                  backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                      ? NetworkImage(avatarUrl)
+                      : null,
+                  child: avatarUrl == null || avatarUrl.isEmpty
+                      ? const Icon(
+                    Icons.person_rounded,
+                    color: AppColors.primary,
+                  )
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -119,9 +151,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 28),
-          const Text(
-            'Good to see you!',
-            style: TextStyle(
+          Text(
+            'Hello, $displayName!',
+            style: const TextStyle(
               fontSize: 25,
               fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,
