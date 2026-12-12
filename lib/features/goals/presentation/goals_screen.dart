@@ -149,7 +149,58 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 );
               }
 
+
               final DailyGoalModel goal = todayGoals.first;
+
+              Future<void> confirmDeleteGoal() async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Delete Daily Goal?'),
+                    content: const Text(
+                      'Are you sure you want to delete today\'s daily goal?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: const Text(
+                          'Delete',
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirmed == true && mounted) {
+                  try {
+                    await ref.read(dailyGoalControllerProvider).deleteGoal(
+                      id: goal.id,
+                      userId: user.id,
+                    );
+
+                    if (!mounted) return;
+
+                    ScaffoldMessenger.of(this.context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Daily goal deleted successfully.'),
+                      ),
+                    );
+                  }
+                  catch (error) {
+                    if (!mounted) return;
+
+                    ScaffoldMessenger.of(this.context).showSnackBar(
+                      SnackBar(content: Text('Unable to delete goal: $error')),
+                    );
+                  }
+                }
+              }
+
 
               final todayActivities = activities
                   .where((activity) =>
@@ -203,6 +254,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+
+
+
                     GoalProgressCard(
                       title: 'Daily Steps',
                       currentValue: '$steps',
@@ -210,6 +264,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       unit: 'steps',
                       icon: Icons.directions_walk_rounded,
                       progress: progress(steps, goal.targetSteps),
+                      onDelete: confirmDeleteGoal,
                     ),
                     const SizedBox(height: 14),
                     GoalProgressCard(
@@ -219,6 +274,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       unit: 'kcal',
                       icon: Icons.local_fire_department_rounded,
                       progress: progress(calories, goal.targetCalories),
+
                     ),
                     const SizedBox(height: 14),
                     GoalProgressCard(
@@ -228,6 +284,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       unit: 'ml',
                       icon: Icons.water_drop_rounded,
                       progress: progress(water, goal.targetWaterMl),
+
                     ),
                     const SizedBox(height: 14),
                     GoalProgressCard(
@@ -240,6 +297,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                         workoutMinutes,
                         goal.targetWorkoutMinutes,
                       ),
+
                     ),
                   ],
                 ),

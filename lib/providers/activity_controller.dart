@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/activity_model.dart';
 import 'activity_provider.dart';
+import 'dashboard_provider.dart';
 
 final activityControllerProvider =
 Provider<ActivityController>((ref) {
@@ -19,6 +20,7 @@ class ActivityController {
     await repository.syncPendingActivities(userId);
 
     _ref.invalidate(activitiesProvider(userId));
+    _ref.invalidate(dashboardStatsProvider(userId));
   }
 
   Future<void> addActivity(ActivityModel activity) async {
@@ -27,6 +29,7 @@ class ActivityController {
     await repository.addActivity(activity);
 
     _ref.invalidate(activitiesProvider(activity.userId));
+    _ref.invalidate(dashboardStatsProvider(activity.userId));
   }
 
   Future<void> updateActivity(ActivityModel activity) async {
@@ -35,6 +38,7 @@ class ActivityController {
     await repository.updateActivity(activity);
 
     _ref.invalidate(activitiesProvider(activity.userId));
+    _ref.invalidate(dashboardStatsProvider(activity.userId));
   }
 
   Future<void> deleteActivity({
@@ -46,5 +50,6 @@ class ActivityController {
     await repository.deleteActivity(id, userId);
 
     _ref.invalidate(activitiesProvider(userId));
+    _ref.invalidate(dashboardStatsProvider(userId));
   }
 }

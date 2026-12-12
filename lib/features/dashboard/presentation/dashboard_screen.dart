@@ -11,6 +11,9 @@ import 'widgets/fittrack_bottom_navigation.dart';
 import '../../workouts/presentation/workouts_screen.dart';
 import '../../goals/presentation/goals_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../../../providers/dashboard_provider.dart';
+import '../../../data/models/daily_goal_model.dart';
+import '../../../providers/daily_goal_provider.dart';
 
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -73,6 +76,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildDashboard() {
     final user = ref.watch(currentUserProvider);
+    final dashboardStats = user == null
+        ? const AsyncValue<DashboardStats>.loading()
+        : ref.watch(dashboardStatsProvider(user.id));
+
+    final goalsAsync = user == null
+        ? const AsyncValue<List<DailyGoalModel>>.data([])
+        : ref.watch(dailyGoalsProvider(user.id));
+
+    final today = DateTime.now();
+
+    final todayGoals = goalsAsync.asData?.value.where((goal) {
+      return goal.goalDate.year == today.year &&
+          goal.goalDate.month == today.month &&
+          goal.goalDate.day == today.day;
+    }).toList() ?? [];
+
+    final todayGoal = todayGoals.isNotEmpty ? todayGoals.first : null;
 
     final displayName =
         user?.userMetadata?['full_name']?.toString() ?? 'FitTrack User';
@@ -240,44 +260,144 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
             childAspectRatio: 0.75,
-            children: const [
-              ActivityProgressCard(
-                title: 'Steps',
-                value: '0',
-                unit: 'steps',
-                targetLabel: 'Goal: 10,000 steps',
-                progress: 0,
-                icon: Icons.directions_walk_rounded,
-                color: AppColors.primary,
+
+
+            children: [
+              dashboardStats.when(
+                data: (stats) => ActivityProgressCard(
+                  title: 'Steps',
+                  value: stats.steps.toString(),
+                  unit: 'steps',
+                  targetLabel: todayGoal == null
+                      ? 'Goal: Not set'
+                      : 'Goal: ${todayGoal.targetSteps} steps',
+                  progress: todayGoal == null || todayGoal.targetSteps <= 0
+                      ? 0
+                      : (stats.steps / todayGoal.targetSteps).clamp(0.0, 1.0),
+                  icon: Icons.directions_walk_rounded,
+                  color: AppColors.primary,
+                ),
+                loading: () => const ActivityProgressCard(
+                  title: 'Steps',
+                  value: '...',
+                  unit: 'steps',
+                  targetLabel: 'Loading...',
+                  progress: 0,
+                  icon: Icons.directions_walk_rounded,
+                  color: AppColors.primary,
+                ),
+                error: (_, _) => const ActivityProgressCard(
+                  title: 'Steps',
+                  value: '0',
+                  unit: 'steps',
+                  targetLabel: 'Unable to load',
+                  progress: 0,
+                  icon: Icons.directions_walk_rounded,
+                  color: AppColors.primary,
+                ),
               ),
-              ActivityProgressCard(
-                title: 'Calories',
-                value: '0',
-                unit: 'kcal',
-                targetLabel: 'Goal: 500 kcal',
-                progress: 0,
-                icon: Icons.local_fire_department_rounded,
-                color: Color(0xFFF59E0B),
+              dashboardStats.when(
+                data: (stats) => ActivityProgressCard(
+                  title: 'Calories',
+                  value: stats.calories.toString(),
+                  unit: 'kcal',
+                  targetLabel: todayGoal == null
+                      ? 'Goal: Not set'
+                      : 'Goal: ${todayGoal.targetCalories} kcal',
+                  progress: todayGoal == null || todayGoal.targetCalories <= 0
+                      ? 0
+                      : (stats.calories / todayGoal.targetCalories).clamp(0.0, 1.0),
+                  icon: Icons.local_fire_department_rounded,
+                  color: const Color(0xFFF59E0B),
+                ),
+                loading: () => const ActivityProgressCard(
+                  title: 'Calories',
+                  value: '...',
+                  unit: 'kcal',
+                  targetLabel: 'Loading...',
+                  progress: 0,
+                  icon: Icons.local_fire_department_rounded,
+                  color: Color(0xFFF59E0B),
+                ),
+                error: (_, _) => const ActivityProgressCard(
+                  title: 'Calories',
+                  value: '0',
+                  unit: 'kcal',
+                  targetLabel: 'Unable to load',
+                  progress: 0,
+                  icon: Icons.local_fire_department_rounded,
+                  color: Color(0xFFF59E0B),
+                ),
               ),
-              ActivityProgressCard(
-                title: 'Water',
-                value: '0',
-                unit: 'ml',
-                targetLabel: 'Goal: 2,500 ml',
-                progress: 0,
-                icon: Icons.water_drop_rounded,
-                color: AppColors.secondary,
+              dashboardStats.when(
+                data: (stats) => ActivityProgressCard(
+                  title: 'Water',
+                  value: stats.water.toString(),
+                  unit: 'ml',
+                  targetLabel: todayGoal == null
+                      ? 'Goal: Not set'
+                      : 'Goal: ${todayGoal.targetWaterMl} ml',
+                  progress: todayGoal == null || todayGoal.targetWaterMl <= 0
+                      ? 0
+                      : (stats.water / todayGoal.targetWaterMl).clamp(0.0, 1.0),
+                  icon: Icons.water_drop_rounded,
+                  color: AppColors.secondary,
+                ),
+                loading: () => const ActivityProgressCard(
+                  title: 'Water',
+                  value: '...',
+                  unit: 'ml',
+                  targetLabel: 'Loading...',
+                  progress: 0,
+                  icon: Icons.water_drop_rounded,
+                  color: AppColors.secondary,
+                ),
+                error: (_, _) => const ActivityProgressCard(
+                  title: 'Water',
+                  value: '0',
+                  unit: 'ml',
+                  targetLabel: 'Unable to load',
+                  progress: 0,
+                  icon: Icons.water_drop_rounded,
+                  color: AppColors.secondary,
+                ),
               ),
-              ActivityProgressCard(
-                title: 'Workouts',
-                value: '0',
-                unit: 'sessions',
-                targetLabel: 'Goal: 1 session',
-                progress: 0,
-                icon: Icons.fitness_center_rounded,
-                color: Color(0xFF8B5CF6),
+              dashboardStats.when(
+                data: (stats) => ActivityProgressCard(
+                  title: 'Workouts',
+                  value: stats.workoutMinutes.toString(),
+                  unit: 'minutes',
+                  targetLabel: todayGoal == null
+                      ? 'Goal: Not set'
+                      : 'Goal: ${todayGoal.targetWorkoutMinutes} minutes',
+                  progress: todayGoal == null || todayGoal.targetWorkoutMinutes <= 0
+                      ? 0
+                      : (stats.workoutMinutes / todayGoal.targetWorkoutMinutes)
+                      .clamp(0.0, 1.0),
+                  icon: Icons.fitness_center_rounded,
+                  color: const Color(0xFF8B5CF6),
+                ),
+                loading: () => const ActivityProgressCard(
+                  title: 'Workouts',
+                  value: '...',
+                  unit: 'minutes',
+                  targetLabel: 'Loading...',
+                  progress: 0,
+                  icon: Icons.fitness_center_rounded,
+                  color: Color(0xFF8B5CF6),
+                ),
+                error: (_, _) => const ActivityProgressCard(
+                  title: 'Workouts',
+                  value: '0',
+                  unit: 'minutes',
+                  targetLabel: 'Unable to load',
+                  progress: 0,
+                  icon: Icons.fitness_center_rounded,
+                  color: Color(0xFF8B5CF6),
+                ),
               ),
             ],
+
           ),
           const SizedBox(height: 28),
           const WeeklyActivityChart(),

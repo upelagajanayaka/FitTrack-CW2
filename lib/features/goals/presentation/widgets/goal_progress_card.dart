@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -9,6 +10,7 @@ class GoalProgressCard extends StatelessWidget {
   final String unit;
   final IconData icon;
   final double progress;
+  final VoidCallback? onDelete;
 
   const GoalProgressCard({
     super.key,
@@ -18,6 +20,7 @@ class GoalProgressCard extends StatelessWidget {
     required this.unit,
     required this.icon,
     required this.progress,
+    this.onDelete,
   });
 
   @override
@@ -87,6 +90,21 @@ class GoalProgressCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onDelete != null) ...[
+            const SizedBox(height: 16),
+            const Divider(color: AppColors.border),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                label: const Text('Delete Today\'s Goal'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
