@@ -7,10 +7,62 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/workout_controller.dart';
 import '../../../providers/workout_provider.dart';
 import 'add_workout_screen.dart';
+import 'dart:async';
 
-class WorkoutsScreen extends ConsumerWidget {
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import '../../../data/services/connectivity_service.dart';
+
+class WorkoutsScreen extends ConsumerStatefulWidget {
   const WorkoutsScreen({super.key});
 
+  @override
+  ConsumerState<WorkoutsScreen> createState() => _WorkoutsScreenState();
+}
+
+class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
+  late StreamSubscription<List<ConnectivityResult>>
+  _connectivitySubscription;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = ref.read(currentUserProvider);
+
+      if (user != null) {
+        ref
+            .read(workoutControllerProvider)
+            .syncPendingWorkouts(user.id);
+      }
+    });
+
+    _connectivitySubscription =
+        ConnectivityService.instance.onConnectivityChanged.listen(
+              (results) {
+            final hasConnection = results.any(
+                  (result) => result != ConnectivityResult.none,
+            );
+
+            if (hasConnection) {
+              final user = ref.read(currentUserProvider);
+
+              if (user != null) {
+                ref
+                    .read(workoutControllerProvider)
+                    .syncPendingWorkouts(user.id);
+              }
+            }
+          },
+        );
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription.cancel();
+    super.dispose();
+  }
   Future<void> _deleteWorkout(
       BuildContext context,
       WidgetRef ref,
@@ -66,7 +118,7 @@ class WorkoutsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
 
     if (user == null) {

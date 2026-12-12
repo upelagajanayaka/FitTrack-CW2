@@ -40,6 +40,20 @@ class WorkoutModel {
       'is_synced': isSynced ? 1 : 0,
     };
   }
+  Map<String, dynamic> toSupabaseMap() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'title': title,
+      'category': category,
+      'duration_minutes': durationMinutes,
+      'calories_burned': caloriesBurned,
+      'workout_date': workoutDate.toIso8601String(),
+      'notes': notes,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
 
   factory WorkoutModel.fromMap(Map<String, dynamic> map) {
     return WorkoutModel(

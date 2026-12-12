@@ -38,4 +38,11 @@ class WorkoutController {
 
     _ref.invalidate(workoutsProvider(userId));
   }
+  Future<void> syncPendingWorkouts(String userId) async {
+    final repository = _ref.read(workoutRepositoryProvider);
+
+    await repository.syncPendingWorkouts(userId);
+
+    _ref.invalidate(workoutsProvider(userId));
+  }
 }
