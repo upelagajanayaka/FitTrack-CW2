@@ -9,18 +9,66 @@ import '../../../providers/activity_provider.dart';
 import '../../../providers/workout_provider.dart';
 import 'widgets/goal_progress_card.dart';
 import 'add_goal_screen.dart';
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import '../../../data/services/connectivity_service.dart';
+import '../../../providers/daily_goal_controller.dart';
+import '../../../data/services/supabase/supabase_service.dart';
 
-class GoalsScreen extends ConsumerWidget {
+class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key});
+
+  @override
+  ConsumerState<GoalsScreen> createState() => _GoalsScreenState();
+}
+
+class _GoalsScreenState extends ConsumerState<GoalsScreen> {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   bool _isSameDay(DateTime first, DateTime second) {
     return first.year == second.year &&
         first.month == second.month &&
         first.day == second.day;
   }
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncGoals();
+    });
+
+    _connectivitySubscription =
+        ConnectivityService.instance.onConnectivityChanged.listen(
+              (results) {
+            if (results.any(
+                  (result) => result != ConnectivityResult.none,
+            )) {
+              _syncGoals();
+            }
+          },
+        );
+  }
+
+  Future<void> _syncGoals() async {
+    final userId = SupabaseService.instance.currentUserId;
+
+    if (userId == null) return;
+
+    await ref
+        .read(dailyGoalControllerProvider)
+        .syncPendingGoals(userId);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final user = ref.watch(currentUserProvider);
 
     if (user == null) {

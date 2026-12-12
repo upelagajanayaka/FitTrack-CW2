@@ -37,6 +37,19 @@ class DailyGoalModel {
       'is_synced': isSynced ? 1 : 0,
     };
   }
+  Map<String, dynamic> toSupabaseMap() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'target_steps': targetSteps,
+      'target_calories': targetCalories,
+      'target_water_ml': targetWaterMl,
+      'target_workout_minutes': targetWorkoutMinutes,
+      'goal_date': goalDate.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
 
   factory DailyGoalModel.fromMap(Map<String, dynamic> map) {
     return DailyGoalModel(

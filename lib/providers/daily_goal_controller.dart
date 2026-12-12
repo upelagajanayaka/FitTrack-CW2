@@ -33,4 +33,11 @@ class DailyGoalController {
     await repository.deleteGoal(id);
     _ref.invalidate(dailyGoalsProvider(userId));
   }
+  Future<void> syncPendingGoals(String userId) async {
+    final repository = _ref.read(dailyGoalRepositoryProvider);
+
+    await repository.syncPendingGoals(userId);
+
+    _ref.invalidate(dailyGoalsProvider(userId));
+  }
 }
